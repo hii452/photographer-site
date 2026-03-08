@@ -1,0 +1,84 @@
+{
+  "home": {
+    "title": "胡椒雨| 胶片摄影",
+    "subtitle": "记录不被定义的鲜活日常",
+    "heroImage": "images/hero.jpg"
+  },
+  "portfolio": {
+    "categories": ["全部", "盛夏晚风", "城市出逃", "日常碎片"],
+    "images": {
+      "all": [
+        { "file": "work-01.jpg" },
+        { "file": "work-02.jpg" },
+        { "file": "work-03.jpg" },
+        { "file": "work-04.jpg" },
+        { "file": "work-05.jpg" },
+        { "file": "work-06.jpg" },
+        { "file": "work-07.jpg" }
+      ],
+      "summer": [
+        { "file": "work-01.jpg" },
+        { "file": "work-02.jpg" },
+        { "file": "work-05.jpg" }
+      ],
+      "urban": [
+        { "file": "work-04.jpg" },
+        { "file": "work-07.jpg" }
+      ],
+      "daily": [
+        { "file": "work-03.jpg" },
+        { "file": "work-06.jpg" }
+      ]
+    }
+  },
+  "clothing": [
+    {
+      "name": "无袖连衣裙（中裙）",
+      "size": "S - M",
+      "tags": ["唯美", "夏日感", "生日"],
+      "image": "cloth-01.jpg"
+    },
+    {
+      "name": "彩色花朵裙子",
+      "size": "均码 (腰部系带可调节)",
+      "tags": ["胶片感", "草地公园"],
+      "image": "cloth-02.jpg"
+    },
+    {
+      "name": "红毛衣+白裙子套装",
+      "size": "均码 (宽松)",
+      "tags": ["生命力", "冬天", "文艺"],
+      "image": "cloth-03.jpg"
+    },
+    {
+      "name": "黄毛衣+白帽子",
+      "size": "S - L",
+      "tags": ["雪地", "胶片"],
+      "image": "cloth-04.jpg"
+    }
+  ],
+  "pricing": [
+    {
+      "name": "胶片初体验",
+      "price": 899,
+      "duration": "1 - 1.5 小时",
+      "negatives": "1 卷 (约 36 张全送)",
+      "retouch": "9 张",
+      "styling": "1 套 (含简易妆造)",
+      "badge": false
+    },
+    {
+      "name": "沉浸式记录",
+      "price": 1599,
+      "duration": "3 小时",
+      "negatives": "2 卷胶片 + 数码花絮",
+      "retouch": "18 张排版输出",
+      "styling": "2 套 (可自带一套)",
+      "badge": "推荐主打"
+    }
+  ],
+  "wechat": {
+    "id": "beravi",
+    "qrImage": "images/qrcode.jpg"
+  }
+}

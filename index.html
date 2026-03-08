@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>独立摄影师 - 胶片微站</title>
+    <style>
+        /* 样式与原版保持一致，仅做少量优化 */
+        :root {
+            --bg-color: #FDFBF7;
+            --text-main: #333333;
+            --text-sub: #8B8B8B;
+            --font-title: "Noto Serif SC", "STSong", "SimSun", serif;
+            --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background-color: #ECECEC;
+            font-family: var(--font-body); 
+            display: flex; 
+            justify-content: center; 
+            height: 100vh; 
+            overflow: hidden;
+        }
+        #app-container {
+            width: 100%;
+            max-width: 414px;
+            height: 100vh;
+            background-color: var(--bg-color);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        /* 首页 */
+        #home {
+            width: 100%;
+            height: 100%;
+            background:
+               linear-gradient(to bottom, rgba(0,0,0,0.0) 0%, rgba(0,0,0,0.15) 100%),
+               url("images/hero.jpg") center/cover no-repeat;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .home-header { padding: 40px 20px; text-align: center; color: white; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .home-title { font-family: var(--font-title); font-size: 24px; letter-spacing: 4px; font-weight: normal; }
+        .home-subtitle { font-size: 12px; opacity: 0.9; margin-top: 8px; font-weight: 300; letter-spacing: 2px; }
+        .home-nav { padding: 0 30px 60px 30px; display: flex; flex-direction: column; gap: 16px; }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            padding: 16px;
+            border-radius: 30px;
+            font-size: 15px;
+            letter-spacing: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        .glass-btn:active { background: rgba(255, 255, 255, 0.3); }
+        /* 子页面通用 */
+        .sub-page {
+            position: absolute;
+            top: 0; left: 100%;
+            width: 100%; height: 100%;
+            background-color: var(--bg-color);
+            transition: left 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+        }
+        .sub-page.active { left: 0; }
+        .nav-bar {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background: rgba(253, 251, 247, 0.95);
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            z-index: 20;
+        }
+        .back-btn { font-size: 16px; color: var(--text-main); cursor: pointer; display: flex; align-items: center; }
+        .page-title { font-family: var(--font-title); font-size: 16px; font-weight: bold; color: var(--text-main); }
+        .nav-placeholder { width: 40px; }
+        .content-scroll { flex: 1; overflow-y: auto; padding-bottom: 100px; }
+        /* 客片分类标签 */
+        .tab-bar { 
+            display: flex; 
+            overflow-x: auto; 
+            padding: 15px 20px; 
+            gap: 20px; 
+            font-size: 14px; 
+            color: var(--text-sub); 
+            background-color: var(--bg-color);
+            position: relative;
+            z-index: 5;
+        }
+        .tab-bar::-webkit-scrollbar { display: none; }
+        .tab { 
+            cursor: pointer; 
+            padding-bottom: 4px; 
+            border-bottom: 2px solid transparent; 
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab.active { color: var(--text-main); font-weight: bold; border-bottom: 2px solid var(--text-main); }
+        .hint-text {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-sub);
+            margin: 5px 0 15px 0;
+            letter-spacing: 0.5px;
+        }
+        /* 客片网格 - 双列瀑布流（用于“全部”） */
+        .gallery-grid.grid-2col {
+            column-count: 2;
+            column-gap: 10px;
+            padding: 0 20px;
+        }
+        .gallery-grid.grid-2col .img-item {
+            width: 100%;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: block;
+            break-inside: avoid;
+        }
+        /* 客片网格 - 单列列表（用于其他分类） */
+        .gallery-grid.list-1col {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 0 20px 20px;
+        }
+        .gallery-grid.list-1col .img-item {
+            width: 100%;
+            height: 300px;
+            background-color: #eee;
+            border-radius: 8px;
+            object-fit: cover;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: opacity 0.2s;
+        }
+        .gallery-grid.list-1col .img-item:active { opacity: 0.8; }
+        /* 服装页面 */
+        .quote { text-align: center; padding: 30px 20px 20px; font-family: var(--font-title); color: var(--text-main); font-size: 14px; letter-spacing: 2px; }
+        .clothing-list { padding: 0 20px; display: flex; flex-direction: column; gap: 30px; }
+        .clothing-card img { width: 100%; height: 300px; object-fit: cover; border-radius: 8px; background-color: #ddd; cursor: pointer; }
+        .clothing-info { padding: 12px 4px; }
+        .clothing-name { font-weight: bold; font-size: 15px; margin-bottom: 4px; color: var(--text-main); }
+        .clothing-size { font-size: 12px; color: var(--text-sub); margin-bottom: 8px; }
+        .tag-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tag { background: #EAE8E3; color: #666; font-size: 10px; padding: 4px 10px; border-radius: 20px; }
+        /* 套餐页面 */
+        .pricing-list { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+        .price-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; position: relative; }
+        .price-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .price-title { font-family: var(--font-title); font-size: 18px; font-weight: bold; color: var(--text-main); }
+        .price-amount { font-size: 22px; font-weight: bold; color: var(--text-main); }
+        .price-amount span { font-size: 12px; font-weight: normal; }
+        .divider { height: 1px; border-bottom: 1px dashed #ddd; margin-bottom: 15px; }
+        .detail-item { font-size: 13px; color: #555; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .book-btn { width: 100%; padding: 12px; background: var(--text-main); color: white; border: none; border-radius: 4px; margin-top: 15px; font-size: 14px; cursor: pointer; letter-spacing: 1px; transition: background 0.2s; }
+        .book-btn:active { background: #000; }
+        .badge { position: absolute; top: -10px; left: 24px; background: var(--text-main); color: white; font-size: 10px; padding: 2px 8px; border-radius: 4px; }
+        /* 微信气泡 */
+        .wechat-wrapper {
+            position: absolute;
+            right: 20px;
+            bottom: 40px;
+            z-index: 50;
+            pointer-events: none;
+        }
+        .wechat-tip {
+            background: #07C160;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: 500;
+            box-shadow: 0 6px 16px rgba(7, 193, 96, 0.5);
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.3);
+            letter-spacing: 0.5px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .wechat-tip:active { transform: scale(0.96); background-color: #06b150; }
+        /* 二维码弹窗 */
+        .modal-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(3px);
+            z-index: 100; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s; display: flex; justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: var(--bg-color); width: 280px; border-radius: 16px;
+            padding: 30px 20px; text-align: center; position: relative;
+            transform: translateY(20px); transition: transform 0.3s;
+        }
+        .modal-overlay.show .modal-content { transform: translateY(0); }
+        .close-modal { position: absolute; top: 15px; right: 15px; font-size: 20px; color: #999; cursor: pointer; }
+        .qr-placeholder { width: 160px; height: 160px; background: #eee; margin: 10px auto 20px; display: flex; justify-content: center; align-items: center; border: 1px dashed #ccc; border-radius: 8px; overflow: hidden; }
+        .qr-placeholder img { width: 100%; height: 100%; object-fit: cover; }
+        .wechat-id { font-size: 16px; font-weight: bold; color: var(--text-main); margin-bottom: 5px; }
+        .copy-hint { font-size: 12px; color: var(--text-sub); margin-bottom: 15px; }
+        .copy-btn { background: #07C160; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; font-size: 14px; cursor: pointer; }
+        /* 图片预览 */
+        .image-preview-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); backdrop-filter: blur(5px);
+            z-index: 200; display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.2s;
+        }
+        .image-preview-overlay.show { display: flex; opacity: 1; }
+        .preview-container { position: relative; width: 90%; max-width: 380px; }
+        .preview-container img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .close-preview {
+            position: absolute; top: -40px; right: 0; color: white; font-size: 32px;
+            cursor: pointer; width: 40px; height: 40px; display: flex; align-items: center;
+            justify-content: center; background: rgba(255,255,255,0.2); border-radius: 50%;
+            backdrop-filter: blur(4px);
+        }
+        /* 图片加载失败占位 */
+        img.error {
+            background: #ddd;
+            position: relative;
+        }
+        img.error::before {
+            content: "⚠️ 图片加载失败";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div id="app-container">
+    <!-- 首页（结构保留，内容将由 JS 动态填充） -->
+    <div id="home">
+        <div class="home-header">
+            <h1 class="home-title">胡椒雨| 胶片摄影</h1>
+            <p class="home-subtitle">记录不被定义的鲜活日常</p>
+        </div>
+        <div class="home-nav">
+            <div class="glass-btn" onclick="openPage('page-portfolio')">
+                <span>📷 翻阅客片</span> <span>→</span>
+            </div>
+            <div class="glass-btn" onclick="openPage('page-wardrobe')">
+                <span>👗 现有服装</span> <span>→</span>
+            </div>
+            <div class="glass-btn" onclick="openPage('page-pricing')">
+                <span>💰 拍摄套餐</span> <span>→</span>
+            </div>
+            <div style="text-align: center; margin-top: 10px;">
+                <span style="font-size: 10px; color: rgba(255,255,255,0.8); letter-spacing: 1px; text-shadow: 0 1px 4px rgba(0,0,0,0.3);">Slide to explore the film world</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 子页面1：翻阅客片（容器保留） -->
+    <div id="page-portfolio" class="sub-page">
+        <div class="nav-bar">
+            <div class="back-btn" onclick="closePage('page-portfolio')">‹ 返回</div>
+            <div class="page-title">翻阅客片</div>
+            <div class="nav-placeholder"></div>
+        </div>
+        <div class="content-scroll">
+            <div class="tab-bar" id="portfolio-tabs"></div>
+            <div class="hint-text">点击可查看大图</div>
+            <div class="gallery-grid" id="gallery-grid"></div>
+        </div>
+    </div>
+
+    <!-- 子页面2：现有服装（容器保留） -->
+    <div id="page-wardrobe" class="sub-page">
+        <div class="nav-bar">
+            <div class="back-btn" onclick="closePage('page-wardrobe')">‹ 返回</div>
+            <div class="page-title">现有服装</div>
+            <div class="nav-placeholder"></div>
+        </div>
+        <div class="content-scroll">
+            <div class="quote">“合适的衣物，是情绪最好的载体”</div>
+            <div class="clothing-list" id="clothing-list"></div>
+        </div>
+    </div>
+
+    <!-- 子页面3：拍摄套餐（容器保留） -->
+    <div id="page-pricing" class="sub-page">
+        <div class="nav-bar">
+            <div class="back-btn" onclick="closePage('page-pricing')">‹ 返回</div>
+            <div class="page-title">拍摄套餐</div>
+            <div class="nav-placeholder"></div>
+        </div>
+        <div class="content-scroll">
+            <div class="pricing-list" id="pricing-list"></div>
+        </div>
+    </div>
+
+    <!-- 微信气泡 -->
+    <div class="wechat-wrapper">
+        <div class="wechat-tip" onclick="toggleModal()">
+            <span>💬</span> 微信咨询
+        </div>
+    </div>
+
+    <!-- 微信二维码弹窗 -->
+    <div class="modal-overlay" id="wechat-modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="close-modal" onclick="toggleModal()">×</div>
+            <h3 style="font-family: var(--font-title); margin-bottom: 5px;">预约与咨询</h3>
+            <p style="font-size: 12px; color: #666;">期待在这个夏天，遇见鲜活的你</p>
+            <div class="qr-placeholder" id="qr-image-container"></div>
+            <div class="wechat-id" id="wechat-id"></div>
+            <div class="copy-hint">点击按钮复制微信号</div>
+            <button class="copy-btn" id="copy-wechat-btn">一键复制微信号</button>
+        </div>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div class="image-preview-overlay" id="image-preview" onclick="closeImagePreview(event)">
+        <div class="preview-container">
+            <span class="close-preview" onclick="closeImagePreview(event)">&times;</span>
+            <img id="preview-img" src="" alt="大图预览">
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // 页面滑入滑出
+        window.openPage = function(pageId) {
+            document.getElementById(pageId).classList.add('active');
+        };
+        window.closePage = function(pageId) {
+            document.getElementById(pageId).classList.remove('active');
+        };
+
+        // 图片预览
+        const previewOverlay = document.getElementById('image-preview');
+        const previewImg = document.getElementById('preview-img');
+        window.showImage = function(src) {
+            previewImg.src = src;
+            previewOverlay.classList.add('show');
+        };
+        window.closeImagePreview = function(event) {
+            if (event.target.classList.contains('image-preview-overlay') || 
+                event.target.classList.contains('close-preview')) {
+                previewOverlay.classList.remove('show');
+                previewImg.src = '';
+            }
+        };
+
+        // 微信弹窗控制
+        const modal = document.getElementById('wechat-modal');
+        window.toggleModal = function() {
+            modal.classList.toggle('show');
+        };
+        window.closeModal = function(event) {
+            if (event.target.id === 'wechat-modal') toggleModal();
+        };
+
+        // 加载数据并渲染
+        fetch('data.json')
+            .then(response => {
+                if (!response.ok) throw new Error('网络错误');
+                return response.json();
+            })
+            .then(data => {
+                // 1. 更新首页
+                document.querySelector('.home-title').textContent = data.home.title;
+                document.querySelector('.home-subtitle').textContent = data.home.subtitle;
+                document.getElementById('home').style.backgroundImage = 
+                    `linear-gradient(to bottom, rgba(0,0,0,0.0) 0%, rgba(0,0,0,0.15) 100%), url("${data.home.heroImage}")`;
+
+                // 2. 渲染客片分类标签
+                renderPortfolioTabs(data.portfolio.categories, data.portfolio.images);
+
+                // 3. 渲染服装
+                renderClothing(data.clothing);
+
+                // 4. 渲染套餐
+                renderPricing(data.pricing);
+
+                // 5. 设置微信信息
+                document.getElementById('wechat-id').textContent = `微信号: ${data.wechat.id}`;
+                const qrContainer = document.getElementById('qr-image-container');
+                qrContainer.innerHTML = `<img src="${data.wechat.qrImage}" alt="微信二维码" onerror="this.src='images/placeholder.jpg'; this.classList.add('error');">`;
+                
+                // 6. 复制微信号功能
+                const copyBtn = document.getElementById('copy-wechat-btn');
+                copyBtn.addEventListener('click', function() {
+                    navigator.clipboard.writeText(data.wechat.id).then(() => {
+                        alert('微信号已复制到剪贴板'); // 可换成更友好的提示
+                    }).catch(() => {
+                        alert('复制失败，请手动复制');
+                    });
+                });
+            })
+            .catch(error => {
+                console.error('加载数据失败', error);
+                document.body.innerHTML += '<div style="color:red; padding:20px;">数据加载失败，请稍后重试</div>';
+            });
+
+        // 渲染客片分类标签
+        function renderPortfolioTabs(categories, images) {
+            const tabBar = document.getElementById('portfolio-tabs');
+            let tabsHtml = '';
+            categories.forEach(cat => {
+                const catKey = cat === '全部' ? 'all' : (cat === '盛夏晚风' ? 'summer' : cat === '城市出逃' ? 'urban' : 'daily');
+                tabsHtml += `<div class="tab ${cat === '全部' ? 'active' : ''}" data-category="${catKey}">${cat}</div>`;
+            });
+            tabBar.innerHTML = tabsHtml;
+
+            // 绑定点击事件
+            const tabs = document.querySelectorAll('#portfolio-tabs .tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    renderGallery(this.dataset.category, images);
+                });
+            });
+
+            // 默认渲染全部
+            renderGallery('all', images);
+        }
+
+        // 渲染客片网格
+        function renderGallery(category, images) {
+            const gallery = document.getElementById('gallery-grid');
+            const imageList = images[category] || images.all;
+            let html = '';
+            let gridClass = '';
+
+            if (category === 'all') {
+                gridClass = 'grid-2col'; // 双列瀑布流
+                imageList.forEach(item => {
+                    const src = `images/${item.file}`;
+                    html += `<img class="img-item" src="${src}" alt="客片" onclick="showImage('${src}')" onerror="this.src='images/placeholder.jpg'; this.classList.add('error');">`;
+                });
+            } else {
+                gridClass = 'list-1col'; // 单列列表
+                imageList.forEach(item => {
+                    const src = `images/${item.file}`;
+                    html += `<img class="img-item" src="${src}" alt="客片" onclick="showImage('${src}')" onerror="this.src='images/placeholder.jpg'; this.classList.add('error');">`;
+                });
+            }
+
+            gallery.className = `gallery-grid ${gridClass}`;
+            gallery.innerHTML = html;
+        }
+
+        // 渲染服装
+        function renderClothing(clothingData) {
+            const container = document.getElementById('clothing-list');
+            let html = '';
+            clothingData.forEach(item => {
+                const tagsHtml = item.tags.map(tag => `<span class="tag">#${tag}</span>`).join('');
+                html += `
+                    <div class="clothing-card">
+                        <img src="images/${item.image}" alt="${item.name}" onclick="showImage('images/${item.image}')" onerror="this.src='images/placeholder.jpg'; this.classList.add('error');">
+                        <div class="clothing-info">
+                            <div class="clothing-name">${item.name}</div>
+                            <div class="clothing-size">适合身型：${item.size}</div>
+                            <div class="tag-group">${tagsHtml}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 渲染套餐
+        function renderPricing(pricingData) {
+            const container = document.getElementById('pricing-list');
+            let html = '';
+            pricingData.forEach(plan => {
+                const badgeHtml = plan.badge ? `<div class="badge">${plan.badge}</div>` : '';
+                html += `
+                    <div class="price-card">
+                        ${badgeHtml}
+                        <div class="price-header">
+                            <div class="price-title">${plan.name}</div>
+                            <div class="price-amount"><span>¥</span> ${plan.price}</div>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="detail-item">⏱️ 拍摄时长：约 ${plan.duration}</div>
+                        <div class="detail-item">🎞️ 底片数量：${plan.negatives}</div>
+                        <div class="detail-item">📷 精修数量：${plan.retouch}</div>
+                        <div class="detail-item">👗 造型提供：${plan.styling}</div>
+                        <button class="book-btn" onclick="toggleModal()">预约此套餐</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 全局图片加载错误处理（可选占位图）
+        // 我们已经在 img 上添加了 onerror，这里不需要额外代码
+    })();
+</script>
+
+<!-- 简单的占位图（防止图片缺失时显示破碎图标） -->
+<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eeeeee'/%3E%3Ctext x='10' y='50' font-size='14' fill='%23999'%3E暂无图片%3C/text%3E%3C/svg%3E" alt="placeholder" style="display:none;" id="placeholder-img">
+<script>
+    // 设置全局占位图地址
+    window.placeholderSrc = document.getElementById('placeholder-img').src;
+</script>
+</body>
+</html>
